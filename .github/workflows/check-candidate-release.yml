@@ -64,7 +64,17 @@ jobs:
     needs: implementation
     runs-on: ubuntu-24.04
     environment: private-data
-    timeout-minutes: 350
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - stage: as-is
+          suffix: '1'
+        - stage: refresh:security-master
+          suffix: '2'
+        - stage: refresh:fund-names
+          suffix: '3'
     steps:
     - name: Free runner disk
       run: 'sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
@@ -113,6 +123,7 @@ jobs:
       env:
         CANDIDATE_COMMITMENT: ${{ inputs.candidate }}
         ACKNOWLEDGED_REFRESH: ${{ inputs.acknowledge_refresh != 'none' && inputs.acknowledge_refresh || '' }}
+        CHECK_STAGE: ${{ matrix.stage }}
         CANDIDATE_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
         DATA_ARCHIVE_TOKEN: ${{ steps.dataset-reader.outputs.token }}
     - name: Authorize private report storage
@@ -129,6 +140,7 @@ jobs:
       if: ${{ always() && steps.check-report-writer.outcome == 'success' }}
       env:
         GH_TOKEN: ${{ steps.check-report-writer.outputs.token }}
+        SIS_REPORT_SUFFIX: ${{ matrix.suffix }}
       run: 'python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode verify --root "$GITHUB_WORKSPACE/.implementation"
 
         python .implementation/scripts/store_private_workflow_logs.py'
