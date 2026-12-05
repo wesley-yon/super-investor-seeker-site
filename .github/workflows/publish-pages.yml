@@ -279,17 +279,20 @@ jobs:
       env:
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Execute private step 9
+      env:
+        EXPECTED_DATASET_ID: ${{ needs.resolve.outputs.dataset_id }}
+        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step publish-pages.build.8
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Execute private step 10
+      env:
+        EXPECTED_DATASET_ID: ${{ needs.resolve.outputs.dataset_id }}
+        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step publish-pages.build.9
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Execute private step 11
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step publish-pages.build.10
       env:
+        EXPECTED_DATASET_ID: ${{ needs.resolve.outputs.dataset_id }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step publish-pages.build.10
     - name: Execute private step 12
       env:
         GH_TOKEN: ${{ github.token }}
@@ -320,6 +323,11 @@ jobs:
       env:
         GH_TOKEN: ${{ steps.package-writer.outputs.token }}
         EXPECTED_RELEASE_TAG: ${{ needs.resolve.outputs.release_tag }}
+    - name: Execute private step 15
+      if: always()
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step publish-pages.build.14
+      env:
+        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Authorize private report storage
       if: ${{ always() && steps.verified-implementation.outcome == 'success' }}
       id: private-report-writer
