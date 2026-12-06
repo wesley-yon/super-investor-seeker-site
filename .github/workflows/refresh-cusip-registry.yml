@@ -184,100 +184,112 @@ jobs:
       env:
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Execute private step 5
+      env:
+        SIS_EVENT_NAME: ${{ github.event_name }}
+        REBUILD_SECURITY_MASTER: ${{ inputs.rebuild_security_master || 'false' }}
+        SECURITY_LABELS_ONLY: ${{ inputs.security_labels_only || 'false' }}
+        FUND_NAMES_ONLY: ${{ inputs.fund_names_only || 'false' }}
+        SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
+          inputs.fund_names_only == true) && '8.0' || '2.0' }}
+        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.4
+    - name: Execute private step 6
       id: restore_snapshot
       env:
         DATA_ARCHIVE_TOKEN: ${{ steps.data-app-token.outputs.token }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.4
-    - name: Execute private step 6
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.5
+    - name: Execute private step 7
       env:
         FUND_NAMES_ONLY: ${{ inputs.fund_names_only || 'false' }}
         CLEAN_REBUILD: ${{ inputs.rebuild_security_master || 'false' }}
         LEGACY_SNAPSHOT: ${{ steps.restore_snapshot.outputs.legacy_snapshot }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.5
-    - name: Execute private step 7
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.6
+    - name: Execute private step 8
       env:
         LABELS_ONLY: ${{ inputs.security_labels_only || 'false' }}
         CLEAN_REBUILD: ${{ inputs.rebuild_security_master || 'false' }}
         FUND_NAMES_ONLY: ${{ inputs.fund_names_only || 'false' }}
         LEGACY_SNAPSHOT: ${{ steps.restore_snapshot.outputs.legacy_snapshot }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.6
-    - name: Execute private step 8
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.7
+    - name: Execute private step 9
       env:
         DATA_ARCHIVE_TOKEN: ${{ steps.data-app-token.outputs.token }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.7
-    - name: Execute private step 9
-      id: note_repair
-      if: steps.restore_snapshot.outputs.legacy_snapshot != 'true'
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.8
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Execute private step 10
-      id: preferred_repair
+      id: note_repair
       if: steps.restore_snapshot.outputs.legacy_snapshot != 'true'
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.9
       env:
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Execute private step 11
+      id: preferred_repair
       if: steps.restore_snapshot.outputs.legacy_snapshot != 'true'
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.10
       env:
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Execute private step 12
+      if: steps.restore_snapshot.outputs.legacy_snapshot != 'true'
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.11
+      env:
+        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
+    - name: Execute private step 13
       env:
         SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.11
-    - name: Execute private step 14
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.12
+    - name: Execute private step 15
       if: steps.restore_snapshot.outputs.legacy_snapshot == 'true' || inputs.rebuild_security_master == true
       timeout-minutes: 280
       env:
         SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
+          inputs.fund_names_only == true) && '8.0' || '2.0' }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.13
-    - name: Execute private step 15
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.14
+    - name: Execute private step 16
       id: clean_checkpoint
       if: "always() && (steps.restore_snapshot.outputs.legacy_snapshot == 'true' ||\n inputs.rebuild_security_master == true)"
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.14
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 17
-      if: "success() && (steps.restore_snapshot.outputs.legacy_snapshot == 'true' ||\n inputs.rebuild_security_master == true)"
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.16
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.15
       env:
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Execute private step 18
+      if: "success() && (steps.restore_snapshot.outputs.legacy_snapshot == 'true' ||\n inputs.rebuild_security_master == true)"
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.17
+      env:
+        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
+    - name: Execute private step 19
       if: steps.restore_snapshot.outputs.legacy_snapshot != 'true' && inputs.rebuild_security_master != true && inputs.fund_names_only
         != true && inputs.security_labels_only != true && (github.event_name != 'workflow_dispatch' || inputs.reconcile_filings
         == true)
       timeout-minutes: 50
       env:
         SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
+          inputs.fund_names_only == true) && '8.0' || '2.0' }}
         PIPELINE_WORKERS: ${{ vars.RECONCILE_WORKERS || '2' }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.17
-    - name: Execute private step 19
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.18
+    - name: Execute private step 20
       if: steps.restore_snapshot.outputs.legacy_snapshot != 'true' && inputs.rebuild_security_master != true
       timeout-minutes: 90
       env:
         SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
+          inputs.fund_names_only == true) && '8.0' || '2.0' }}
         FUND_NAMES_ONLY: ${{ inputs.fund_names_only || 'false' }}
         LABELS_ONLY: ${{ inputs.security_labels_only || 'false' }}
         CLASSIFICATION_OUTPUTS_REBUILT: ${{ steps.note_repair.outputs.outputs_rebuilt == 'true' || steps.preferred_repair.outputs.outputs_rebuilt
           == 'true' }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.18
-    - name: Execute private step 20
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.19
+    - name: Execute private step 21
       if: steps.restore_snapshot.outputs.legacy_snapshot != 'true' && inputs.rebuild_security_master != true && inputs.fund_names_only
         != true && inputs.security_labels_only != true
       timeout-minutes: 45
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.19
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 21
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.20
       env:
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
@@ -294,22 +306,26 @@ jobs:
       env:
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Execute private step 25
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.24
+      env:
+        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
+    - name: Execute private step 26
       env:
         GH_TOKEN: ${{ github.token }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.24
-    - name: Execute private step 26
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.25
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Execute private step 27
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.26
       env:
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Execute private step 28
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.27
+      env:
+        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
+    - name: Execute private step 29
       if: always()
       continue-on-error: true
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.27
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.28
       env:
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
     - name: Refresh private data publication credential
@@ -322,7 +338,7 @@ jobs:
         repositories: super-investor-seeker-data
         permission-contents: write
     - name: Authorize private implementation read
-      id: implementation-refresh-29
+      id: implementation-refresh-30
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
       with:
         client-id: ${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}
@@ -330,24 +346,24 @@ jobs:
         owner: ${{ github.repository_owner }}
         repositories: ${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker' }}
         permission-contents: read
-    - name: Execute private step 30
+    - name: Execute private step 31
       id: publish_snapshot
       env:
         DATA_ARCHIVE_TOKEN: ${{ steps.publish-data-app-token.outputs.token }}
         BASE_DATASET_ID: ${{ steps.restore_snapshot.outputs.dataset_id }}
         GH_TOKEN: ${{ steps.publish-data-app-token.outputs.token }}
         PUBLIC_GITHUB_TOKEN: ${{ github.token }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-refresh-29.outputs.token || steps.implementation-reader.outputs.token
+        SIS_CODE_READ_TOKEN: ${{ steps.implementation-refresh-30.outputs.token || steps.implementation-reader.outputs.token
           }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.29
-    - name: Execute private step 31
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.30
+    - name: Execute private step 32
       if: success() && steps.publish_snapshot.outputs.dataset_id != '' && steps.publish_snapshot.outputs.site_changed == 'true'
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-refresh-29.outputs.token || steps.implementation-reader.outputs.token
+        SIS_CODE_READ_TOKEN: ${{ steps.implementation-refresh-30.outputs.token || steps.implementation-reader.outputs.token
           }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.30
+      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.31
     - name: Authorize private report storage
       if: ${{ always() && steps.verified-implementation.outcome == 'success' }}
       id: private-report-writer
@@ -369,12 +385,9 @@ jobs:
     needs:
     - implementation
   insiders:
-    needs:
-    - implementation
-    - rebuild_security_master
-    if: ${{ (!cancelled() && github.ref == 'refs/heads/main' && inputs.security_labels_only != true && inputs.fund_names_only
-      != true) && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true' || github.event_name == 'workflow_dispatch')
-      }}
+    if: ${{ (!cancelled() && github.ref == 'refs/heads/main' && inputs.rebuild_security_master != true && inputs.security_labels_only
+      != true && inputs.fund_names_only != true) && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true'
+      || github.event_name == 'workflow_dispatch') }}
     continue-on-error: true
     runs-on: ubuntu-24.04
     environment: private-data
@@ -449,6 +462,7 @@ jobs:
         GH_TOKEN: ${{ steps.form345-read-token.outputs.token }}
         BACKUP_TOKEN: ${{ steps.form345-backup-token.outputs.token }}
         SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        SEC_MAX_REQUESTS_PER_SECOND: '3.5'
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.insiders.6
     - name: Authorize insider archive publication
@@ -483,14 +497,12 @@ jobs:
       run: 'python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode verify --root "$GITHUB_WORKSPACE/.implementation"
 
         python .implementation/scripts/store_private_workflow_logs.py'
-  ownership:
     needs:
     - implementation
-    - rebuild_security_master
-    - insiders
-    if: ${{ (!cancelled() && github.ref == 'refs/heads/main' && inputs.security_labels_only != true && inputs.fund_names_only
-      != true) && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true' || github.event_name == 'workflow_dispatch')
-      }}
+  ownership:
+    if: ${{ (!cancelled() && github.ref == 'refs/heads/main' && inputs.rebuild_security_master != true && inputs.security_labels_only
+      != true && inputs.fund_names_only != true) && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true'
+      || github.event_name == 'workflow_dispatch') }}
     continue-on-error: true
     runs-on: ubuntu-24.04
     environment: private-data
@@ -548,6 +560,7 @@ jobs:
       env:
         GH_TOKEN: ${{ steps.ownership-read-token.outputs.token }}
         SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        SEC_MAX_REQUESTS_PER_SECOND: '3.5'
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.ownership.4
     - name: Authorize 13D/13G and Form 144 archive publication
@@ -582,6 +595,8 @@ jobs:
       run: 'python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode verify --root "$GITHUB_WORKSPACE/.implementation"
 
         python .implementation/scripts/store_private_workflow_logs.py'
+    needs:
+    - implementation
 'on':
   workflow_dispatch:
     inputs:
