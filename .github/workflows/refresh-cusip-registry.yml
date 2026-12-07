@@ -190,7 +190,7 @@ jobs:
         SECURITY_LABELS_ONLY: ${{ inputs.security_labels_only || 'false' }}
         FUND_NAMES_ONLY: ${{ inputs.fund_names_only || 'false' }}
         SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
-          inputs.fund_names_only == true) && '8.0' || '2.0' }}
+          inputs.fund_names_only == true) && '8.0' || '2.5' }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.4
     - name: Execute private step 6
@@ -247,7 +247,7 @@ jobs:
       env:
         SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
-          inputs.fund_names_only == true) && '8.0' || '2.0' }}
+          inputs.fund_names_only == true) && '8.0' || '2.5' }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.14
     - name: Execute private step 16
@@ -269,7 +269,7 @@ jobs:
       env:
         SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
-          inputs.fund_names_only == true) && '8.0' || '2.0' }}
+          inputs.fund_names_only == true) && '8.0' || '2.5' }}
         PIPELINE_WORKERS: ${{ vars.RECONCILE_WORKERS || '2' }}
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.18
@@ -279,7 +279,7 @@ jobs:
       env:
         SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
-          inputs.fund_names_only == true) && '8.0' || '2.0' }}
+          inputs.fund_names_only == true) && '8.0' || '2.5' }}
         FUND_NAMES_ONLY: ${{ inputs.fund_names_only || 'false' }}
         LABELS_ONLY: ${{ inputs.security_labels_only || 'false' }}
         CLASSIFICATION_OUTPUTS_REBUILT: ${{ steps.note_repair.outputs.outputs_rebuilt == 'true' || steps.preferred_repair.outputs.outputs_rebuilt
@@ -462,7 +462,7 @@ jobs:
         GH_TOKEN: ${{ steps.form345-read-token.outputs.token }}
         BACKUP_TOKEN: ${{ steps.form345-backup-token.outputs.token }}
         SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-        SEC_MAX_REQUESTS_PER_SECOND: '3.5'
+        SEC_MAX_REQUESTS_PER_SECOND: '3.2'
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.insiders.6
     - name: Authorize insider archive publication
@@ -560,7 +560,7 @@ jobs:
       env:
         GH_TOKEN: ${{ steps.ownership-read-token.outputs.token }}
         SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-        SEC_MAX_REQUESTS_PER_SECOND: '3.5'
+        SEC_MAX_REQUESTS_PER_SECOND: '3.8'
         SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
       run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.ownership.4
     - name: Authorize 13D/13G and Form 144 archive publication
