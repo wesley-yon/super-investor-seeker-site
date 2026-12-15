@@ -26,7 +26,6 @@ jobs:
     concurrency:
       group: pages-publication-controller
       cancel-in-progress: false
-      queue: max
     needs: [implementation]
   finalize-private-snapshots:
     needs: [implementation, publish]

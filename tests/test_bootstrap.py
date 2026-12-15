@@ -178,6 +178,7 @@ class ApprovalTests(unittest.TestCase):
             self.assertRaisesRegex(ValueError, 'not approved', b.resolve, self.env | {'SIS_IMPLEMENTATION_PIN': 'pin'})
             self.assertRaisesRegex(ValueError, 'not approved', b.fetch, self.folder / 'rejected', self.env | {'SIS_IMPLEMENTATION_PIN': 'pin'})
             creds.assert_not_called()
+        self.assertFalse((self.folder / 'rejected').exists())
         for bad in ({'version': 1, 'repository': self.repo, 'ref': '', 'commit_sha256': ''},
                     json.loads(original) | {'ref': 'refs/heads/main'}, json.loads(original) | {'repository': 'attacker/repo'}):
             self.policy.write_text(json.dumps(bad))
@@ -193,15 +194,13 @@ class ApprovalTests(unittest.TestCase):
         real_quiet = b.quiet
         for name, fails in (('fetched', 0), ('retried', 2), ('failed', 3)):
             attempts, target, out = [], self.folder / name, io.StringIO()
-            def origin(args, fails=fails, attempts=attempts, target=target, **kw):
+            def origin(args, fails=fails, attempts=attempts, **kw):
                 if args[3:6] == ['remote', 'add', 'origin']:
                     args = [*args[:-1], str(self.root)]
                 if 'fetch' in args:
                     attempts.append(args[-1])
                     if len(attempts) <= fails:
                         raise ValueError('secret provider response')
-                if fails and args[0] == 'git':
-                    return (str(target.resolve()).encode() + b'\n') if '--show-toplevel' in args else ((self.sha.encode() + b'\n') if 'HEAD' in args else b'')
                 return real_quiet(args, **kw)
             with patch.object(b, 'quiet', side_effect=origin), patch.object(b.time, 'sleep'), contextlib.redirect_stdout(out):
                 if fails == 3:
