@@ -3,396 +3,127 @@ concurrency:
   group: data-maintenance
   cancel-in-progress: false
   queue: max
-permissions:
-  contents: read
-  deployments: read
-  pages: read
-env:
-  DATA_REPOSITORY: ${{ github.repository_owner }}/super-investor-seeker-data
-  SIS_PUBLISHER_SHA: ${{ github.sha }}
-  SIS_PUBLISHER_REPOSITORY: ${{ github.repository }}
-  SIS_IMPLEMENTATION_REPOSITORY: ${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker'
-    }}
-  SIS_SITE_URL: ${{ vars.PAGES_SITE_URL || 'https://secspotter.com/' }}
-  SIS_STAGING: ${{ vars.PRODUCTION_ENABLED != 'true' }}
-  SIS_EXPLICIT_PIN: 'false'
+permissions: {contents: read, deployments: read, pages: read}
+env: {DATA_REPOSITORY: '${{ github.repository_owner }}/super-investor-seeker-data', SIS_PUBLISHER_SHA: '${{ github.sha }}', SIS_PUBLISHER_REPOSITORY: '${{ github.repository }}', SIS_IMPLEMENTATION_REPOSITORY: '${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', SIS_SITE_URL: '${{ vars.PAGES_SITE_URL || ''https://secspotter.com/'' }}', SIS_STAGING: '${{ vars.PRODUCTION_ENABLED != ''true'' }}', SIS_EXPLICIT_PIN: 'false'}
 jobs:
   implementation:
-    if: ${{ github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true' || github.event_name == 'workflow_dispatch')
-      }}
+    if: ${{ github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     environment: private-data
     timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      pin: ${{ steps.target.outputs.pin }}
+    permissions: {contents: read}
+    outputs: {pin: '${{ steps.target.outputs.pin }}'}
     steps:
     - name: Fetch public adapter
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-        ref: ${{ github.sha }}
-        path: .publisher
-        persist-credentials: false
+      with: {ref: '${{ github.sha }}', path: .publisher, persist-credentials: false}
     - name: Authorize private implementation read
       id: implementation-reader
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}
-        private-key: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: ${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker' }}
-        permission-contents: read
-    - name: Pin implementation
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode resolve --root "$GITHUB_WORKSPACE/.implementation"
-      env:
-        SIS_IMPLEMENTATION_REPOSITORY: ${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker'
-          }}
-        SIS_IMPLEMENTATION_PIN: ''
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-        SIS_PIN_PRIVATE_KEY: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-      id: target
+      with: {client-id: '${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}', private-key: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: '${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', permission-contents: read}
+    - {name: Pin implementation, id: target, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode resolve --root "$GITHUB_WORKSPACE/.implementation", env: {SIS_IMPLEMENTATION_REPOSITORY: '${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', SIS_IMPLEMENTATION_PIN: '', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}', SIS_PIN_PRIVATE_KEY: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}'}}
   tests:
-    if: ${{ (github.ref == 'refs/heads/main') && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true' ||
-      github.event_name == 'workflow_dispatch') }}
+    if: ${{ (github.ref == 'refs/heads/main') && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
+    permissions: {contents: read}
     timeout-minutes: 30
     steps:
     - name: Fetch public adapter
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-        ref: ${{ github.sha }}
-        path: .publisher
-        persist-credentials: false
+      with: {ref: '${{ github.sha }}', path: .publisher, persist-credentials: false}
     - name: Authorize private implementation read
       id: implementation-reader
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}
-        private-key: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: ${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker' }}
-        permission-contents: read
-    - name: Fetch pinned implementation
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode fetch --root "$GITHUB_WORKSPACE/.implementation"
-      env:
-        SIS_IMPLEMENTATION_REPOSITORY: ${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker'
-          }}
-        SIS_IMPLEMENTATION_PIN: ${{ needs.implementation.outputs.pin }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-        SIS_PIN_PRIVATE_KEY: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-      id: verified-implementation
+      with: {client-id: '${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}', private-key: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: '${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', permission-contents: read}
+    - {name: Fetch pinned implementation, id: verified-implementation, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode fetch --root "$GITHUB_WORKSPACE/.implementation", env: {SIS_IMPLEMENTATION_REPOSITORY: '${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', SIS_IMPLEMENTATION_PIN: '${{ needs.implementation.outputs.pin }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}', SIS_PIN_PRIVATE_KEY: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}'}}
     - name: Set up Python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-      with:
-        python-version: '3.11'
-    - name: Execute private step 3
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.tests.2
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 4
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.tests.3
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 5
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.tests.4
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
+      with: {python-version: '3.11'}
+    - {name: Execute private step 3, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.tests.2, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 4, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.tests.3, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 5, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.tests.4, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
     - name: Authorize private report storage
-      if: ${{ always() && steps.verified-implementation.outcome == 'success' }}
       id: private-report-writer
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}
-        private-key: ${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: super-investor-seeker-data
-        permission-contents: write
-    - name: Retain diagnostics privately
-      if: ${{ always() && steps.private-report-writer.outcome == 'success' }}
-      env:
-        GH_TOKEN: ${{ steps.private-report-writer.outputs.token }}
-        SIS_REPORT_SUFFIX: ${{ strategy.job-index }}
-      run: 'python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode verify --root "$GITHUB_WORKSPACE/.implementation"
-
-        python .implementation/scripts/store_private_workflow_logs.py'
-    needs:
-    - implementation
+      with: {client-id: '${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}', private-key: '${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: super-investor-seeker-data, permission-contents: write}
+      if: ${{ always() && steps.verified-implementation.outcome == 'success' }}
+    - {name: Retain diagnostics privately, if: '${{ always() && steps.private-report-writer.outcome == ''success'' }}', env: {GH_TOKEN: '${{ steps.private-report-writer.outputs.token }}', SIS_REPORT_SUFFIX: '${{ strategy.job-index }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode verify --root "$GITHUB_WORKSPACE/.implementation" && python .implementation/scripts/store_private_workflow_logs.py}
+    needs: [implementation]
     environment: private-data
   rebuild_security_master:
-    if: ${{ (github.ref == 'refs/heads/main') && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true' ||
-      github.event_name == 'workflow_dispatch') }}
+    if: ${{ (github.ref == 'refs/heads/main') && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     environment: private-data
-    permissions:
-      actions: write
-      contents: read
-      deployments: read
-      pages: read
+    permissions: {actions: write, contents: read, deployments: read, pages: read}
     concurrency:
       group: private-release-publication
       cancel-in-progress: false
       queue: max
     timeout-minutes: 360
-    outputs:
-      implementation_pin: ${{ needs.implementation.outputs.pin }}
-      release_tag: ${{ steps.publish_snapshot.outputs.release_tag }}
-      dataset_id: ${{ steps.publish_snapshot.outputs.dataset_id }}
-      site_changed: ${{ steps.publish_snapshot.outputs.site_changed }}
+    outputs: {implementation_pin: '${{ needs.implementation.outputs.pin }}', release_tag: '${{ steps.publish_snapshot.outputs.release_tag }}', dataset_id: '${{ steps.publish_snapshot.outputs.dataset_id }}', site_changed: '${{ steps.publish_snapshot.outputs.site_changed }}'}
     steps:
     - name: Fetch public adapter
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-        ref: ${{ github.sha }}
-        path: .publisher
-        persist-credentials: false
+      with: {ref: '${{ github.sha }}', path: .publisher, persist-credentials: false}
     - name: Authorize private implementation read
       id: implementation-reader
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}
-        private-key: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: ${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker' }}
-        permission-contents: read
-    - name: Fetch pinned implementation
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode fetch --root "$GITHUB_WORKSPACE/.implementation"
-      env:
-        SIS_IMPLEMENTATION_REPOSITORY: ${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker'
-          }}
-        SIS_IMPLEMENTATION_PIN: ${{ needs.implementation.outputs.pin }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-        SIS_PIN_PRIVATE_KEY: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-      id: verified-implementation
+      with: {client-id: '${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}', private-key: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: '${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', permission-contents: read}
+    - {name: Fetch pinned implementation, id: verified-implementation, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode fetch --root "$GITHUB_WORKSPACE/.implementation", env: {SIS_IMPLEMENTATION_REPOSITORY: '${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', SIS_IMPLEMENTATION_PIN: '${{ needs.implementation.outputs.pin }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}', SIS_PIN_PRIVATE_KEY: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}'}}
     - name: Authenticate to the private data repository
       id: data-app-token
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}
-        private-key: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: super-investor-seeker-data
-        permission-contents: read
+      with: {client-id: '${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}', private-key: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: super-investor-seeker-data, permission-contents: read}
     - name: Set up Python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-      with:
-        python-version: '3.11'
-    - name: Execute private step 4
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.3
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 5
-      env:
-        SIS_EVENT_NAME: ${{ github.event_name }}
-        REBUILD_SECURITY_MASTER: ${{ inputs.rebuild_security_master || 'false' }}
-        SECURITY_LABELS_ONLY: ${{ inputs.security_labels_only || 'false' }}
-        FUND_NAMES_ONLY: ${{ inputs.fund_names_only || 'false' }}
-        SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
-          inputs.fund_names_only == true) && '8.0' || '4.8' }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.4
-    - name: Execute private step 6
-      id: restore_snapshot
-      env:
-        DATA_ARCHIVE_TOKEN: ${{ steps.data-app-token.outputs.token }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.5
-    - name: Execute private step 7
-      env:
-        FUND_NAMES_ONLY: ${{ inputs.fund_names_only || 'false' }}
-        CLEAN_REBUILD: ${{ inputs.rebuild_security_master || 'false' }}
-        LEGACY_SNAPSHOT: ${{ steps.restore_snapshot.outputs.legacy_snapshot }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.6
-    - name: Execute private step 8
-      env:
-        LABELS_ONLY: ${{ inputs.security_labels_only || 'false' }}
-        CLEAN_REBUILD: ${{ inputs.rebuild_security_master || 'false' }}
-        FUND_NAMES_ONLY: ${{ inputs.fund_names_only || 'false' }}
-        LEGACY_SNAPSHOT: ${{ steps.restore_snapshot.outputs.legacy_snapshot }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.7
-    - name: Execute private step 9
-      env:
-        DATA_ARCHIVE_TOKEN: ${{ steps.data-app-token.outputs.token }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.8
-    - name: Execute private step 10
-      id: note_repair
-      if: steps.restore_snapshot.outputs.legacy_snapshot != 'true'
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.9
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 11
-      id: preferred_repair
-      if: steps.restore_snapshot.outputs.legacy_snapshot != 'true'
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.10
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 12
-      if: steps.restore_snapshot.outputs.legacy_snapshot != 'true'
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.11
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 13
-      env:
-        SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.12
-    - name: Execute private step 15
-      if: steps.restore_snapshot.outputs.legacy_snapshot == 'true' || inputs.rebuild_security_master == true
-      timeout-minutes: 280
-      env:
-        SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-        SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
-          inputs.fund_names_only == true) && '8.0' || '4.8' }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.14
-    - name: Execute private step 16
-      id: clean_checkpoint
-      if: "always() && (steps.restore_snapshot.outputs.legacy_snapshot == 'true' ||\n inputs.rebuild_security_master == true)"
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.15
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 18
-      if: "success() && (steps.restore_snapshot.outputs.legacy_snapshot == 'true' ||\n inputs.rebuild_security_master == true)"
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.17
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 19
-      if: steps.restore_snapshot.outputs.legacy_snapshot != 'true' && inputs.rebuild_security_master != true && inputs.fund_names_only
-        != true && inputs.security_labels_only != true && (github.event_name != 'workflow_dispatch' || inputs.reconcile_filings
-        == true)
-      timeout-minutes: 50
-      env:
-        SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-        SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
-          inputs.fund_names_only == true) && '8.0' || '4.8' }}
-        PIPELINE_WORKERS: ${{ vars.RECONCILE_WORKERS || '2' }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.18
-    - name: Execute private step 20
-      if: steps.restore_snapshot.outputs.legacy_snapshot != 'true' && inputs.rebuild_security_master != true
-      timeout-minutes: 90
-      env:
-        SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-        SEC_MAX_REQUESTS_PER_SECOND: ${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true ||
-          inputs.fund_names_only == true) && '8.0' || '4.8' }}
-        FUND_NAMES_ONLY: ${{ inputs.fund_names_only || 'false' }}
-        LABELS_ONLY: ${{ inputs.security_labels_only || 'false' }}
-        CLASSIFICATION_OUTPUTS_REBUILT: ${{ steps.note_repair.outputs.outputs_rebuilt == 'true' || steps.preferred_repair.outputs.outputs_rebuilt
-          == 'true' }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.19
-    - name: Execute private step 21
-      if: steps.restore_snapshot.outputs.legacy_snapshot != 'true' && inputs.rebuild_security_master != true && inputs.fund_names_only
-        != true && inputs.security_labels_only != true
-      timeout-minutes: 45
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.20
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 22
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.21
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 23
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.22
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 24
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.23
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 25
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.24
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 26
-      env:
-        GH_TOKEN: ${{ github.token }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.25
-    - name: Execute private step 27
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.26
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 28
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.27
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 29
-      if: always()
-      continue-on-error: true
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.28
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
+      with: {python-version: '3.11'}
+    - {name: Execute private step 4, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.3, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 5, env: {SIS_EVENT_NAME: '${{ github.event_name }}', REBUILD_SECURITY_MASTER: '${{ inputs.rebuild_security_master || ''false'' }}', SECURITY_LABELS_ONLY: '${{ inputs.security_labels_only || ''false'' }}', FUND_NAMES_ONLY: '${{ inputs.fund_names_only || ''false'' }}', SEC_MAX_REQUESTS_PER_SECOND: '${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true || inputs.fund_names_only == true) && ''8.0'' || ''4.8'' }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.4}
+    - {name: Execute private step 6, id: restore_snapshot, env: {DATA_ARCHIVE_TOKEN: '${{ steps.data-app-token.outputs.token }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.5}
+    - {name: Execute private step 7, env: {FUND_NAMES_ONLY: '${{ inputs.fund_names_only || ''false'' }}', CLEAN_REBUILD: '${{ inputs.rebuild_security_master || ''false'' }}', LEGACY_SNAPSHOT: '${{ steps.restore_snapshot.outputs.legacy_snapshot }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.6}
+    - {name: Execute private step 8, env: {LABELS_ONLY: '${{ inputs.security_labels_only || ''false'' }}', CLEAN_REBUILD: '${{ inputs.rebuild_security_master || ''false'' }}', FUND_NAMES_ONLY: '${{ inputs.fund_names_only || ''false'' }}', LEGACY_SNAPSHOT: '${{ steps.restore_snapshot.outputs.legacy_snapshot }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.7}
+    - {name: Execute private step 9, env: {DATA_ARCHIVE_TOKEN: '${{ steps.data-app-token.outputs.token }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.8}
+    - {name: Execute private step 10, id: note_repair, if: steps.restore_snapshot.outputs.legacy_snapshot != 'true', run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.9, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 11, id: preferred_repair, if: steps.restore_snapshot.outputs.legacy_snapshot != 'true', run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.10, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 12, if: steps.restore_snapshot.outputs.legacy_snapshot != 'true', run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.11, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 13, env: {SEC_USER_AGENT: '${{ secrets.SEC_USER_AGENT }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.12}
+    - {name: Execute private step 15, if: steps.restore_snapshot.outputs.legacy_snapshot == 'true' || inputs.rebuild_security_master == true, timeout-minutes: 280, env: {SEC_USER_AGENT: '${{ secrets.SEC_USER_AGENT }}', SEC_MAX_REQUESTS_PER_SECOND: '${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true || inputs.fund_names_only == true) && ''8.0'' || ''4.8'' }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.14}
+    - {name: Execute private step 16, id: clean_checkpoint, if: always() && (steps.restore_snapshot.outputs.legacy_snapshot == 'true' || inputs.rebuild_security_master == true), run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.15, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 18, if: success() && (steps.restore_snapshot.outputs.legacy_snapshot == 'true' || inputs.rebuild_security_master == true), run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.17, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 19, if: steps.restore_snapshot.outputs.legacy_snapshot != 'true' && inputs.rebuild_security_master != true && inputs.fund_names_only != true && inputs.security_labels_only != true && (github.event_name != 'workflow_dispatch' || inputs.reconcile_filings == true), timeout-minutes: 50, env: {SEC_USER_AGENT: '${{ secrets.SEC_USER_AGENT }}', SEC_MAX_REQUESTS_PER_SECOND: '${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true || inputs.fund_names_only == true) && ''8.0'' || ''4.8'' }}', PIPELINE_WORKERS: '${{ vars.RECONCILE_WORKERS || ''2'' }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.18}
+    - {name: Execute private step 20, if: steps.restore_snapshot.outputs.legacy_snapshot != 'true' && inputs.rebuild_security_master != true, timeout-minutes: 90, env: {SEC_USER_AGENT: '${{ secrets.SEC_USER_AGENT }}', SEC_MAX_REQUESTS_PER_SECOND: '${{ (inputs.rebuild_security_master == true || inputs.security_labels_only == true || inputs.fund_names_only == true) && ''8.0'' || ''4.8'' }}', FUND_NAMES_ONLY: '${{ inputs.fund_names_only || ''false'' }}', LABELS_ONLY: '${{ inputs.security_labels_only || ''false'' }}', CLASSIFICATION_OUTPUTS_REBUILT: '${{ steps.note_repair.outputs.outputs_rebuilt == ''true'' || steps.preferred_repair.outputs.outputs_rebuilt == ''true'' }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.19}
+    - {name: Execute private step 21, if: steps.restore_snapshot.outputs.legacy_snapshot != 'true' && inputs.rebuild_security_master != true && inputs.fund_names_only != true && inputs.security_labels_only != true, timeout-minutes: 45, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.20, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 22, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.21, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 23, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.22, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 24, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.23, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 25, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.24, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 26, env: {GH_TOKEN: '${{ github.token }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.25}
+    - {name: Execute private step 27, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.26, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 28, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.27, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 29, if: always(), continue-on-error: true, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.28, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
     - name: Refresh private data publication credential
       id: publish-data-app-token
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}
-        private-key: ${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: super-investor-seeker-data
-        permission-contents: write
+      with: {client-id: '${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}', private-key: '${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: super-investor-seeker-data, permission-contents: write}
     - name: Authorize private implementation read
       id: implementation-refresh-30
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}
-        private-key: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: ${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker' }}
-        permission-contents: read
-    - name: Execute private step 31
-      id: publish_snapshot
-      env:
-        DATA_ARCHIVE_TOKEN: ${{ steps.publish-data-app-token.outputs.token }}
-        BASE_DATASET_ID: ${{ steps.restore_snapshot.outputs.dataset_id }}
-        GH_TOKEN: ${{ steps.publish-data-app-token.outputs.token }}
-        PUBLIC_GITHUB_TOKEN: ${{ github.token }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-refresh-30.outputs.token || steps.implementation-reader.outputs.token
-          }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.30
-    - name: Execute private step 32
-      if: success() && steps.publish_snapshot.outputs.dataset_id != '' && steps.publish_snapshot.outputs.site_changed == 'true'
-      env:
-        GH_TOKEN: ${{ github.token }}
-        GH_REPO: ${{ github.repository }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-refresh-30.outputs.token || steps.implementation-reader.outputs.token
-          }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.31
+      with: {client-id: '${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}', private-key: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: '${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', permission-contents: read}
+    - {name: Execute private step 31, id: publish_snapshot, env: {DATA_ARCHIVE_TOKEN: '${{ steps.publish-data-app-token.outputs.token }}', BASE_DATASET_ID: '${{ steps.restore_snapshot.outputs.dataset_id }}', GH_TOKEN: '${{ steps.publish-data-app-token.outputs.token }}', PUBLIC_GITHUB_TOKEN: '${{ github.token }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-refresh-30.outputs.token || steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.30}
+    - {name: Execute private step 32, if: success() && steps.publish_snapshot.outputs.dataset_id != '' && steps.publish_snapshot.outputs.site_changed == 'true', env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-refresh-30.outputs.token || steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.rebuild_security_master.31}
     - name: Authorize private report storage
-      if: ${{ always() && steps.verified-implementation.outcome == 'success' }}
       id: private-report-writer
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}
-        private-key: ${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: super-investor-seeker-data
-        permission-contents: write
-    - name: Retain diagnostics privately
-      if: ${{ always() && steps.private-report-writer.outcome == 'success' }}
-      env:
-        GH_TOKEN: ${{ steps.private-report-writer.outputs.token }}
-        SIS_REPORT_SUFFIX: ${{ strategy.job-index }}
-      run: 'python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode verify --root "$GITHUB_WORKSPACE/.implementation"
-
-        python .implementation/scripts/store_private_workflow_logs.py'
-    needs:
-    - implementation
+      with: {client-id: '${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}', private-key: '${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: super-investor-seeker-data, permission-contents: write}
+      if: ${{ always() && steps.verified-implementation.outcome == 'success' }}
+    - {name: Retain diagnostics privately, if: '${{ always() && steps.private-report-writer.outcome == ''success'' }}', env: {GH_TOKEN: '${{ steps.private-report-writer.outputs.token }}', SIS_REPORT_SUFFIX: '${{ strategy.job-index }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode verify --root "$GITHUB_WORKSPACE/.implementation" && python .implementation/scripts/store_private_workflow_logs.py}
+    needs: [implementation]
   insiders:
-    if: ${{ (!cancelled() && github.ref == 'refs/heads/main' && inputs.rebuild_security_master != true && inputs.security_labels_only
-      != true && inputs.fund_names_only != true) && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true'
-      || github.event_name == 'workflow_dispatch') }}
+    if: ${{ (!cancelled() && github.ref == 'refs/heads/main' && inputs.rebuild_security_master != true && inputs.security_labels_only != true && inputs.fund_names_only != true) && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true' || github.event_name == 'workflow_dispatch') }}
     continue-on-error: true
     runs-on: ubuntu-24.04
     environment: private-data
-    permissions:
-      contents: read
+    permissions: {contents: read}
     concurrency:
       group: form345-archive
       cancel-in-progress: false
@@ -401,113 +132,45 @@ jobs:
     steps:
     - name: Fetch public adapter
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-        ref: ${{ github.sha }}
-        path: .publisher
-        persist-credentials: false
+      with: {ref: '${{ github.sha }}', path: .publisher, persist-credentials: false}
     - name: Authorize private implementation read
       id: implementation-reader
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}
-        private-key: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: ${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker' }}
-        permission-contents: read
-    - name: Fetch pinned implementation
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode fetch --root "$GITHUB_WORKSPACE/.implementation"
-      env:
-        SIS_IMPLEMENTATION_REPOSITORY: ${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker'
-          }}
-        SIS_IMPLEMENTATION_PIN: ${{ needs.implementation.outputs.pin }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-        SIS_PIN_PRIVATE_KEY: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-      id: verified-implementation
+      with: {client-id: '${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}', private-key: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: '${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', permission-contents: read}
+    - {name: Fetch pinned implementation, id: verified-implementation, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode fetch --root "$GITHUB_WORKSPACE/.implementation", env: {SIS_IMPLEMENTATION_REPOSITORY: '${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', SIS_IMPLEMENTATION_PIN: '${{ needs.implementation.outputs.pin }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}', SIS_PIN_PRIVATE_KEY: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}'}}
     - name: Authenticate to the private insider archive
       id: form345-read-token
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}
-        private-key: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: super-investor-seeker-data
-        permission-contents: read
+      with: {client-id: '${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}', private-key: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: super-investor-seeker-data, permission-contents: read}
     - name: Set up Python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-      with:
-        python-version: '3.11'
-    - name: Execute private step 4
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.insiders.3
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 5
-      id: form345-archive
-      env:
-        GH_TOKEN: ${{ steps.form345-read-token.outputs.token }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.insiders.4
+      with: {python-version: '3.11'}
+    - {name: Execute private step 4, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.insiders.3, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 5, id: form345-archive, env: {GH_TOKEN: '${{ steps.form345-read-token.outputs.token }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.insiders.4}
     - name: Authenticate to the insider backup
       id: form345-backup-token
       if: steps.form345-archive.outputs.present == 'false'
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}
-        private-key: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: super-investor-seeker-backups
-        permission-contents: read
-    - name: Execute private step 7
-      timeout-minutes: 70
-      env:
-        GH_TOKEN: ${{ steps.form345-read-token.outputs.token }}
-        BACKUP_TOKEN: ${{ steps.form345-backup-token.outputs.token }}
-        SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-        SEC_MAX_REQUESTS_PER_SECOND: '2.5'
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.insiders.6
+      with: {client-id: '${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}', private-key: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: super-investor-seeker-backups, permission-contents: read}
+    - {name: Execute private step 7, timeout-minutes: 70, env: {GH_TOKEN: '${{ steps.form345-read-token.outputs.token }}', BACKUP_TOKEN: '${{ steps.form345-backup-token.outputs.token }}', SEC_USER_AGENT: '${{ secrets.SEC_USER_AGENT }}', SEC_MAX_REQUESTS_PER_SECOND: '2.5', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.insiders.6}
     - name: Authorize insider archive publication
       id: form345-write-token
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}
-        private-key: ${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: super-investor-seeker-data
-        permission-contents: write
-    - name: Execute private step 9
-      env:
-        GH_TOKEN: ${{ steps.form345-write-token.outputs.token }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.insiders.8
+      with: {client-id: '${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}', private-key: '${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: super-investor-seeker-data, permission-contents: write}
+    - {name: Execute private step 9, env: {GH_TOKEN: '${{ steps.form345-write-token.outputs.token }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.insiders.8}
     - name: Authorize private report storage
-      if: ${{ always() && steps.verified-implementation.outcome == 'success' }}
       id: private-report-writer
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}
-        private-key: ${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: super-investor-seeker-data
-        permission-contents: write
-    - name: Retain diagnostics privately
-      if: ${{ always() && steps.private-report-writer.outcome == 'success' }}
-      env:
-        GH_TOKEN: ${{ steps.private-report-writer.outputs.token }}
-        SIS_REPORT_SUFFIX: ${{ strategy.job-index }}
-      run: 'python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode verify --root "$GITHUB_WORKSPACE/.implementation"
-
-        python .implementation/scripts/store_private_workflow_logs.py'
-    needs:
-    - implementation
+      with: {client-id: '${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}', private-key: '${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: super-investor-seeker-data, permission-contents: write}
+      if: ${{ always() && steps.verified-implementation.outcome == 'success' }}
+    - {name: Retain diagnostics privately, if: '${{ always() && steps.private-report-writer.outcome == ''success'' }}', env: {GH_TOKEN: '${{ steps.private-report-writer.outputs.token }}', SIS_REPORT_SUFFIX: '${{ strategy.job-index }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode verify --root "$GITHUB_WORKSPACE/.implementation" && python .implementation/scripts/store_private_workflow_logs.py}
+    needs: [implementation]
   ownership:
-    if: ${{ (!cancelled() && github.ref == 'refs/heads/main' && inputs.rebuild_security_master != true && inputs.security_labels_only
-      != true && inputs.fund_names_only != true) && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true'
-      || github.event_name == 'workflow_dispatch') }}
+    if: ${{ (!cancelled() && github.ref == 'refs/heads/main' && inputs.rebuild_security_master != true && inputs.security_labels_only != true && inputs.fund_names_only != true) && github.ref == 'refs/heads/main' && (vars.PRODUCTION_ENABLED == 'true' || github.event_name == 'workflow_dispatch') }}
     continue-on-error: true
     runs-on: ubuntu-24.04
     environment: private-data
-    permissions:
-      contents: read
+    permissions: {contents: read}
     concurrency:
       group: ownership-archive
       cancel-in-progress: false
@@ -516,107 +179,33 @@ jobs:
     steps:
     - name: Fetch public adapter
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-        ref: ${{ github.sha }}
-        path: .publisher
-        persist-credentials: false
+      with: {ref: '${{ github.sha }}', path: .publisher, persist-credentials: false}
     - name: Authorize private implementation read
       id: implementation-reader
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}
-        private-key: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: ${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker' }}
-        permission-contents: read
-    - name: Fetch pinned implementation
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode fetch --root "$GITHUB_WORKSPACE/.implementation"
-      env:
-        SIS_IMPLEMENTATION_REPOSITORY: ${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || 'super-investor-seeker'
-          }}
-        SIS_IMPLEMENTATION_PIN: ${{ needs.implementation.outputs.pin }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-        SIS_PIN_PRIVATE_KEY: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-      id: verified-implementation
+      with: {client-id: '${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}', private-key: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: '${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', permission-contents: read}
+    - {name: Fetch pinned implementation, id: verified-implementation, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode fetch --root "$GITHUB_WORKSPACE/.implementation", env: {SIS_IMPLEMENTATION_REPOSITORY: '${{ github.repository_owner }}/${{ vars.IMPLEMENTATION_REPOSITORY_NAME || ''super-investor-seeker'' }}', SIS_IMPLEMENTATION_PIN: '${{ needs.implementation.outputs.pin }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}', SIS_PIN_PRIVATE_KEY: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}'}}
     - name: Authenticate to the private 13D/13G and Form 144 archive
       id: ownership-read-token
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}
-        private-key: ${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: super-investor-seeker-data
-        permission-contents: read
+      with: {client-id: '${{ vars.IMPLEMENTATION_READER_APP_CLIENT_ID }}', private-key: '${{ secrets.IMPLEMENTATION_READER_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: super-investor-seeker-data, permission-contents: read}
     - name: Set up Python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-      with:
-        python-version: '3.11'
-    - name: Execute private step 4
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.ownership.3
-      env:
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-    - name: Execute private step 5
-      timeout-minutes: 30
-      env:
-        GH_TOKEN: ${{ steps.ownership-read-token.outputs.token }}
-        SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-        SEC_MAX_REQUESTS_PER_SECOND: '2.2'
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.ownership.4
+      with: {python-version: '3.11'}
+    - {name: Execute private step 4, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.ownership.3, env: {SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}}
+    - {name: Execute private step 5, timeout-minutes: 30, env: {GH_TOKEN: '${{ steps.ownership-read-token.outputs.token }}', SEC_USER_AGENT: '${{ secrets.SEC_USER_AGENT }}', SEC_MAX_REQUESTS_PER_SECOND: '2.2', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.ownership.4}
     - name: Authorize 13D/13G and Form 144 archive publication
       id: ownership-write-token
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}
-        private-key: ${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: super-investor-seeker-data
-        permission-contents: write
-    - name: Execute private step 7
-      env:
-        GH_TOKEN: ${{ steps.ownership-write-token.outputs.token }}
-        SIS_CODE_READ_TOKEN: ${{ steps.implementation-reader.outputs.token }}
-      run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.ownership.6
+      with: {client-id: '${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}', private-key: '${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: super-investor-seeker-data, permission-contents: write}
+    - {name: Execute private step 7, env: {GH_TOKEN: '${{ steps.ownership-write-token.outputs.token }}', SIS_CODE_READ_TOKEN: '${{ steps.implementation-reader.outputs.token }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --root "$GITHUB_WORKSPACE/.implementation" --step refresh-cusip-registry.ownership.6}
     - name: Authorize private report storage
-      if: ${{ always() && steps.verified-implementation.outcome == 'success' }}
       id: private-report-writer
       uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-      with:
-        client-id: ${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}
-        private-key: ${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
-        repositories: super-investor-seeker-data
-        permission-contents: write
-    - name: Retain diagnostics privately
-      if: ${{ always() && steps.private-report-writer.outcome == 'success' }}
-      env:
-        GH_TOKEN: ${{ steps.private-report-writer.outputs.token }}
-        SIS_REPORT_SUFFIX: ${{ strategy.job-index }}
-      run: 'python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode verify --root "$GITHUB_WORKSPACE/.implementation"
-
-        python .implementation/scripts/store_private_workflow_logs.py'
-    needs:
-    - implementation
+      with: {client-id: '${{ vars.DATA_ARCHIVE_APP_CLIENT_ID }}', private-key: '${{ secrets.DATA_ARCHIVE_APP_PRIVATE_KEY }}', owner: '${{ github.repository_owner }}', repositories: super-investor-seeker-data, permission-contents: write}
+      if: ${{ always() && steps.verified-implementation.outcome == 'success' }}
+    - {name: Retain diagnostics privately, if: '${{ always() && steps.private-report-writer.outcome == ''success'' }}', env: {GH_TOKEN: '${{ steps.private-report-writer.outputs.token }}', SIS_REPORT_SUFFIX: '${{ strategy.job-index }}'}, run: python "$GITHUB_WORKSPACE/.publisher/bootstrap.py" --mode verify --root "$GITHUB_WORKSPACE/.implementation" && python .implementation/scripts/store_private_workflow_logs.py}
+    needs: [implementation]
 'on':
   workflow_dispatch:
-    inputs:
-      rebuild_security_master:
-        description: Discard SEC caches and refetch the complete security master
-        required: false
-        default: false
-        type: boolean
-      reconcile_filings:
-        description: Replay broad filing indexes before refreshing the security master
-        required: false
-        default: true
-        type: boolean
-      security_labels_only:
-        description: Apply pending reviewed classifications and rebuild displays offline, preserving position economics
-        required: false
-        default: false
-        type: boolean
-      fund_names_only:
-        description: Refresh SEC ETF descriptions using existing verified ticker mappings
-        required: false
-        default: false
-        type: boolean
+    inputs: {rebuild_security_master: {description: Discard SEC caches and refetch the complete security master, required: false, default: false, type: boolean}, reconcile_filings: {description: Replay broad filing indexes before refreshing the security master, required: false, default: true, type: boolean}, security_labels_only: {description: 'Apply pending reviewed classifications and rebuild displays offline, preserving position economics', required: false, default: false, type: boolean}, fund_names_only: {description: Refresh SEC ETF descriptions using existing verified ticker mappings, required: false, default: false, type: boolean}}
